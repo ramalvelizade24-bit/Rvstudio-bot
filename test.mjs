@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import {handle} from "./lib/bot.mjs";
+import {askAI} from "./lib/ai.mjs";
+const calls = [], send = async p => calls.push(p);
+const msg = text => ({message:{chat:{id:123,type:"private"},text}});
+await handle(msg("/start"),send,"42");
+assert.match(calls.at(-1).text,/AI/);
+await handle(msg("How much?"),send,"42",async () => "Please request a quote.");
+assert.equal(calls.at(-1).text,"Please request a quote.");
+await handle(msg("/order Ramal | +994501234567 | 3"),send,"42");
+assert.equal(calls.at(-2).chat_id,"42");
+const answer = await askAI("test",{OPENAI_API_KEY:"test"},async (url, opts) => {
+  assert.equal(url,"https://api.openai.com/v1/responses");
+  assert.equal(JSON.parse(opts.body).store,false);
+  return {ok:true,json:async()=>({output:[{type:"message",content:[{type:"output_text",text:"Hello"}]}]})};
+});
+assert.equal(answer,"Hello");
+await handle(msg("Question"),send,"42",async()=>{throw Error("offline")});
+assert.match(calls.at(-1).text,/WhatsApp/);
+console.log("All tests passed");
