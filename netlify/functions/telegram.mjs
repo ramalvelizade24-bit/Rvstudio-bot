@@ -22,7 +22,7 @@ export default async function (req) {
     if (!res.ok) throw new Error("Telegram request failed");
   };
   try {
-    await handle(update, send, adminId, process.env.OPENAI_API_KEY ? askAI : null);
+    await handle(update, send, adminId, (process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY) ? askAI : null);
     return new Response("OK");
   } catch {
     return new Response("Delivery failed", {status: 502});
